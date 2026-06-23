@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# macOS
+.DS_Store
+
+# Large downloaded archives and failed-fetch artifacts (scripts explain how to re-fetch)
+data/AllTablesIO.zip
+data/AllTablesFA.zip
+data/dataflows.json
+data/dsd.json
+data/fa_test*.csv
+data/fa_wayback.csv
+data/STAN-structure.xlsx

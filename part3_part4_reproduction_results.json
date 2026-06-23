@@ -1,0 +1,85 @@
+{
+  "part3_lag_adjusted": {
+    "g=0.57": {
+      "tau=0.0": 0.57,
+      "tau=0.1": 0.5400344407628195,
+      "tau=0.25": 0.5026856160414471,
+      "tau=0.5": 0.4541995303949391,
+      "tau=1.0": 0.3870590625475163
+    },
+    "g=0.71": {
+      "tau=0.0": 0.71,
+      "tau=0.1": 0.6643629895364045,
+      "tau=0.25": 0.6096327795014422,
+      "tau=0.5": 0.5415732563411464,
+      "tau=1.0": 0.4518701374293205
+    },
+    "g=1.0": {
+      "tau=0.0": 1.0,
+      "tau=0.1": 0.9127652715909164,
+      "tau=0.25": 0.8155534187285643,
+      "tau=0.5": 0.7034674222468207,
+      "tau=1.0": 0.56714329012024
+    },
+    "g=1.28": {
+      "tau=0.0": 1.28,
+      "tau=0.1": 1.141875952910287,
+      "tau=0.25": 0.9974905853314359,
+      "tau=0.5": 0.8407180405450078,
+      "tau=1.0": 0.6609448920385641
+    },
+    "g=1.69": {
+      "tau=0.0": 1.69,
+      "tau=0.1": 1.460372167055406,
+      "tau=0.25": 1.2396376475270046,
+      "tau=0.5": 1.0165762775125144,
+      "tau=1.0": 0.777019002450534
+    }
+  },
+  "part4_solar_epbt": {
+    "0 km, storage=False": {
+      "panel_mj_per_w": 0.11470000000000001,
+      "elec_mj_per_w": 0.025900000000000003,
+      "storage_mj_per_w": 0.0,
+      "total_current_mj_per_w": 0.1406,
+      "total_gibbs_mj_per_w": 0.038,
+      "epbt_current_days": 1.6273148148148147,
+      "epbt_gibbs_days": 0.43981481481481477,
+      "growth_bound_current_yr": 224.44950213371268,
+      "growth_bound_gibbs_yr": 830.4631578947369
+    },
+    "1000 km, storage=False": {
+      "panel_mj_per_w": 0.093,
+      "elec_mj_per_w": 0.8999999999999999,
+      "storage_mj_per_w": 0.0,
+      "total_current_mj_per_w": 0.9929999999999999,
+      "total_gibbs_mj_per_w": 0.33099999999999996,
+      "epbt_current_days": 11.493055555555554,
+      "epbt_gibbs_days": 3.8310185185185177,
+      "growth_bound_current_yr": 31.78006042296073,
+      "growth_bound_gibbs_yr": 95.34018126888219
+    },
+    "0 km, storage=True": {
+      "panel_mj_per_w": 0.1085,
+      "elec_mj_per_w": 0.0245,
+      "storage_mj_per_w": 0.168,
+      "total_current_mj_per_w": 0.301,
+      "total_gibbs_mj_per_w": 0.086,
+      "epbt_current_days": 3.483796296296296,
+      "epbt_gibbs_days": 0.9953703703703702,
+      "growth_bound_current_yr": 104.84252491694353,
+      "growth_bound_gibbs_yr": 366.9488372093024
+    },
+    "1000 km, storage=True": {
+      "panel_mj_per_w": 0.093,
+      "elec_mj_per_w": 0.8999999999999999,
+      "storage_mj_per_w": 0.14400000000000002,
+      "total_current_mj_per_w": 1.1369999999999998,
+      "total_gibbs_mj_per_w": 0.37899999999999995,
+      "epbt_current_days": 13.15972222222222,
+      "epbt_gibbs_days": 4.3865740740740735,
+      "growth_bound_current_yr": 27.755145118733516,
+      "growth_bound_gibbs_yr": 83.26543535620054
+    }
+  }
+}
