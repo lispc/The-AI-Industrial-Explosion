@@ -19,7 +19,10 @@ Methodology (simplified):
   - 394 detail industries -> square A matrix (intermediate inputs / gross output).
   - Capital matrix B is approximated by:
       (a) economy-wide private nonresidential fixed-investment composition
-          (F02E + F02S + F02N columns of the Use table),
+          (F02E + F02S columns of the Use table, i.e. equipment and
+          structures investment — the same codes the paper uses for its
+          fallback investment-composition vector in Appendix A.4; IPP
+          investment F02N is excluded),
       (b) an effective capital-output ratio kbar that is uniform across
           industries.  Because the Von Neumann ray over-weights low-k
           capital-goods sectors, the effective k is smaller than the
@@ -53,8 +56,10 @@ DATA_DIR = Path("data")
 USE_FILE = DATA_DIR / "IOUse_Before_Redefinitions_PRO_2017_Detail.xlsx"
 YEAR = "2017"
 
-# Private nonresidential fixed investment columns in the BEA Use table
-INV_CODES = ["F02E", "F02S", "F02N"]
+# Private nonresidential fixed investment columns in the BEA Use table:
+# F02E = equipment, F02S = structures.  IPP investment (F02N) is excluded,
+# matching the paper's Appendix A.4 fallback composition vector.
+INV_CODES = ["F02E", "F02S"]
 
 
 def load_detail_use(path: Path, year: str) -> pd.DataFrame:
@@ -150,9 +155,10 @@ def main():
         g = von_neumann_rate(A, B, delta)
         print(f"{kbar:.2f} | {g:.4f}      | {np.log(2)/g:.2f}" if g > 0 else f"{kbar:.2f} | {g:.4f}      | —")
 
-    # Calibrated central case: kbar=0.6 gives results close to the paper's
+    # Calibrated central case: kbar=0.55 (recalibrated after switching the
+    # investment bundle to F02E+F02S) gives results close to the paper's
     # free-labor benchmark at current/emergency utilization.
-    kbar = 0.6
+    kbar = 0.55
     B = build_capital_matrix(df, codes, kbar)
     print(f"\n--- Utilization scenarios (kbar={kbar}, delta={delta}) ---")
     print(f"{'Scenario':<18s} {'m':>6s} {'g (yr^-1)':>10s} {'doubling (yr)':>14s}")

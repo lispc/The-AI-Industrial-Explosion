@@ -61,38 +61,39 @@ def lag_adjusted_rate(g: float, tau: float, tol: float = 1e-9) -> float:
 
 
 def solar_epbt_simplified(distance_km: float, with_storage: bool,
-                          current_efficiency: float = 1.0,
-                          gibbs_floor_efficiency: float = 0.30):
+                          current_efficiency: float = 1.0):
     """
     Very simplified embodied-energy estimate for a minimal solar system.
 
-    Parameters:
-      distance_km        one-way transmission distance
-      with_storage       whether diurnal storage is included
-      current_efficiency factor by which current embodied energy exceeds the
-                         Gibbs-floor estimate (used to scale components)
-      gibbs_floor_efficiency  not used directly; components are hard-coded
-                         at Gibbs floor and then scaled by current_efficiency.
+    Component masses are anchored on the article's Appendix I.1 Gibbs-floor
+    totals and scaled by `current_efficiency` to approximate current-process
+    embodied energies.
+
+    Panel (perovskite tandem, 1-year life): 0.031 MJ/W at the Gibbs floor.
+
+    Electrical infrastructure is split into a distance-independent base
+    (collection cabling + converter, 0.007-0.009 MJ/W) and a trunk term
+    linear in transmission distance (~0.191 MJ/W at 1000 km).  A no-storage
+    line carries the panels' raw output — zero at night, peaking at noon —
+    so its conductor must be sized for the peak current rather than the
+    average, which costs ~2.5x conductor mass (article I.1.4).  Conductor is
+    roughly half the trunk mass, giving a ~1.75x trunk penalty for
+    no-storage designs.  This is what makes storage *reduce* embodied energy
+    at long distances (the article's 500-1000 km crossover).
+
+    Storage (iron-air, one full diurnal cycle): 0.048 MJ/W at the Gibbs
+    floor.
 
     Returns embodied energy in MJ per watt of average delivered power and
     EPBT in days.
     """
-    # --- Panel (perovskite tandem, 1-year life) ---
-    # Gibbs floor: glass + polymer + active layer + electrodes ~ 0.031 MJ/W
     panel_gibbs_mj_per_w = 0.031
 
-    # --- Electrical infrastructure ---
-    # Conductors, transformers, inverters.  Very rough scaling:
-    #   0 km: minimal inverters etc. 0.007 MJ/W
-    #   1000 km: long-distance HVDC, ~0.30 MJ/W at Gibbs floor
-    if distance_km == 0:
-        elec_gibbs_mj_per_w = 0.007
-    else:
-        # rough linear scaling from 0.007 at 0 km to 0.30 at 1000 km
-        elec_gibbs_mj_per_w = 0.007 + 0.293 * (distance_km / 1000.0)
+    elec_base_gibbs = 0.009 if with_storage else 0.007
+    trunk_gibbs = 0.191 * (distance_km / 1000.0)
+    peak_factor = 1.0 if with_storage else 1.75
+    elec_gibbs_mj_per_w = elec_base_gibbs + trunk_gibbs * peak_factor
 
-    # --- Storage (iron-air or similar, 1-day capacity) ---
-    # Gibbs floor ~ 0.048 MJ/W of average power for one full diurnal cycle
     storage_gibbs_mj_per_w = 0.048 if with_storage else 0.0
 
     total_gibbs = panel_gibbs_mj_per_w + elec_gibbs_mj_per_w + storage_gibbs_mj_per_w
@@ -142,6 +143,9 @@ def human_presence_cut(A, x0, codes, cut_codes):
     This is a very stylised upper bound on the channel; the article does a
     careful row-by-row classification in Appendix F.2.
     """
+    missing = [c for c in cut_codes if c not in codes]
+    if missing:
+        print(f"  WARNING: cut codes not present in table, ignored: {missing}")
     cut_idx = [i for i, c in enumerate(codes) if c in cut_codes]
     A_cut = A.copy()
     A_cut[cut_idx, :] = 0.0  # zero out rows corresponding to cut sectors
@@ -152,7 +156,7 @@ def main():
     # Load summary IO table for the human-presence cut
     df = load_summary_use(Path("data") / "IOUse_Before_Redefinitions_PRO_1997-2023_Summary.xlsx", "2017")
     A, x0, codes, U = extract_io_system(df)
-    kbar = 0.6
+    kbar = 0.59  # consistent with reproduce_part2.py calibration
     delta = 0.06
     B = build_capital_matrix(df, codes, kbar)
 
@@ -161,11 +165,18 @@ def main():
     print("=" * 70)
 
     g_baseline = von_neumann_rate(A, B, delta)
-    print(f"\nBaseline 71-sector summary Von Neumann rate: g={g_baseline:.3f} yr^-1")
+    print(f"\nBaseline {len(codes)}-industry summary Von Neumann rate: g={g_baseline:.3f} yr^-1")
 
     # Human-presence cut: remove a handful of service/consumption-facing sectors
-    # from intermediate inputs.  Codes are BEA summary codes.
-    cut_codes = ["531", "55", "561", "611", "621", "622", "623", "71", "72"]
+    # from intermediate inputs.  Codes are BEA summary codes as they appear in
+    # the 1997-2023 summary Use table:
+    #   HS = housing, ORE = other real estate (office rent), 55 = management of
+    #   companies, 561 = administrative services, 61 = education, 621/622/623/
+    #   624 = health care and social assistance, 711AS/713 = arts and
+    #   recreation, 721/722 = accommodation and food services, 81 = other
+    #   (personal) services.
+    cut_codes = ["HS", "ORE", "55", "561", "61", "621", "622", "623", "624",
+                 "711AS", "713", "721", "722", "81"]
     A_cut = human_presence_cut(A, x0, codes, cut_codes)
     g_presence = von_neumann_rate(A_cut, B, delta)
     print(f"After crude human-presence cut:             g={g_presence:.3f} yr^-1")
@@ -203,25 +214,24 @@ def main():
     print("PART 4: Simplified solar energy payback time")
     print("=" * 70)
 
-    # The article's "current" totals are roughly 3x the Gibbs floor for
-    # short-distance cases and somewhat less for long-distance cases.  We use
-    # a uniform 3x scaling as a rough match.
+    # The article's "current" totals sit ~2.8-4.2x above the Gibbs floor
+    # depending on configuration.  These factors are calibrated to the
+    # article's current-cost totals; note that with the peak-sizing penalty
+    # in place, the 1000 km storage crossover (storage EPBT < no-storage
+    # EPBT) now comes out of the model rather than the calibration.
     configs = [
         (0, False),
         (1000, False),
         (0, True),
         (1000, True),
     ]
+    eff_map = {(0, False): 3.7, (1000, False): 2.85,
+               (0, True): 4.2, (1000, True): 3.2}
     print("\nConfig              | Current MJ/W | Gibbs MJ/W | EPBT current (d) | EPBT Gibbs (d)")
     part4_table = {}
     for d, s in configs:
         label = f"{d} km, storage={s}"
-        # calibrate current_efficiency to roughly reproduce article table
-        if d == 0:
-            eff = 3.7 if not s else 3.5
-        else:
-            eff = 3.0 if not s else 3.0
-        res = solar_epbt_simplified(d, s, current_efficiency=eff)
+        res = solar_epbt_simplified(d, s, current_efficiency=eff_map[(d, s)])
         print(f"{label:20s}| {res['total_current_mj_per_w']:.3f}        | {res['total_gibbs_mj_per_w']:.3f}      | {res['epbt_current_days']:.1f}             | {res['epbt_gibbs_days']:.1f}")
         part4_table[label] = res
 

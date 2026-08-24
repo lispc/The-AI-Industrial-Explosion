@@ -49,37 +49,37 @@
       "growth_bound_gibbs_yr": 830.4631578947369
     },
     "1000 km, storage=False": {
-      "panel_mj_per_w": 0.093,
-      "elec_mj_per_w": 0.8999999999999999,
+      "panel_mj_per_w": 0.08835,
+      "elec_mj_per_w": 0.9725625,
       "storage_mj_per_w": 0.0,
-      "total_current_mj_per_w": 0.9929999999999999,
-      "total_gibbs_mj_per_w": 0.33099999999999996,
-      "epbt_current_days": 11.493055555555554,
-      "epbt_gibbs_days": 3.8310185185185177,
-      "growth_bound_current_yr": 31.78006042296073,
-      "growth_bound_gibbs_yr": 95.34018126888219
+      "total_current_mj_per_w": 1.0609125,
+      "total_gibbs_mj_per_w": 0.37224999999999997,
+      "epbt_current_days": 12.279079861111109,
+      "epbt_gibbs_days": 4.3084490740740735,
+      "growth_bound_current_yr": 29.745714184723063,
+      "growth_bound_gibbs_yr": 84.77528542646073
     },
     "0 km, storage=True": {
-      "panel_mj_per_w": 0.1085,
-      "elec_mj_per_w": 0.0245,
-      "storage_mj_per_w": 0.168,
-      "total_current_mj_per_w": 0.301,
-      "total_gibbs_mj_per_w": 0.086,
-      "epbt_current_days": 3.483796296296296,
-      "epbt_gibbs_days": 0.9953703703703702,
-      "growth_bound_current_yr": 104.84252491694353,
-      "growth_bound_gibbs_yr": 366.9488372093024
+      "panel_mj_per_w": 0.1302,
+      "elec_mj_per_w": 0.0378,
+      "storage_mj_per_w": 0.2016,
+      "total_current_mj_per_w": 0.3696,
+      "total_gibbs_mj_per_w": 0.088,
+      "epbt_current_days": 4.277777777777778,
+      "epbt_gibbs_days": 1.0185185185185184,
+      "growth_bound_current_yr": 85.38311688311688,
+      "growth_bound_gibbs_yr": 358.609090909091
     },
     "1000 km, storage=True": {
-      "panel_mj_per_w": 0.093,
-      "elec_mj_per_w": 0.8999999999999999,
-      "storage_mj_per_w": 0.14400000000000002,
-      "total_current_mj_per_w": 1.1369999999999998,
-      "total_gibbs_mj_per_w": 0.37899999999999995,
-      "epbt_current_days": 13.15972222222222,
-      "epbt_gibbs_days": 4.3865740740740735,
-      "growth_bound_current_yr": 27.755145118733516,
-      "growth_bound_gibbs_yr": 83.26543535620054
+      "panel_mj_per_w": 0.09920000000000001,
+      "elec_mj_per_w": 0.6400000000000001,
+      "storage_mj_per_w": 0.15360000000000001,
+      "total_current_mj_per_w": 0.8928000000000001,
+      "total_gibbs_mj_per_w": 0.279,
+      "epbt_current_days": 10.333333333333334,
+      "epbt_gibbs_days": 3.229166666666667,
+      "growth_bound_current_yr": 35.346774193548384,
+      "growth_bound_gibbs_yr": 113.10967741935482
     }
   }
 }

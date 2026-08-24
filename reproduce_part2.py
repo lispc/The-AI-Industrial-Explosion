@@ -7,17 +7,16 @@ Original study:
   (LessWrong / defensesindepth.bio, 2026).
 
 This script implements:
-  1. The 71-sector BEA summary IO table Von Neumann rate (Part 1 methodology).
+  1. The BEA summary IO table Von Neumann rate (Part 1 methodology applied to
+     the 66-industry square system).
   2. The Section-1 toy model for time-to-double as a function of seed fraction
      and Von Neumann rate.
-  3. A simplified discrete-time transition linear programme that tracks capital
-     stocks sector by sector, holds consumption fixed, and maximises terminal
-     GDP / utilities output.  Because we do not have the BEA Fixed Assets
-     capital-composition matrix, capital composition is approximated by the
-     aggregate private nonresidential investment bundle (the same proxy used in
-     Part 1).  The model therefore captures the *turnpike* reallocation toward
-     the Von Neumann ray but not the cross-sector heterogeneity in physical
-     capital types.
+  3. A discrete-time simulation of the same toy model, verified against the
+     analytic solution.
+
+The sector-by-sector transition linear programme of the paper's Appendix D is
+implemented separately (in simplified form) in reproduce_part2_lp.py; see the
+README for what is and is not reproduced.
 
 Data:
   - BEA 2017 Summary Use Table Before Redefinitions (Producer Prices)
@@ -29,14 +28,15 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import linprog
 
 warnings.filterwarnings("ignore")
 
 DATA_DIR = Path("data")
 USE_FILE = DATA_DIR / "IOUse_Before_Redefinitions_PRO_1997-2023_Summary.xlsx"
 YEAR = "2017"
-INV_CODES = ["F02E", "F02S", "F02N"]
+# Private nonresidential fixed investment columns: F02E = equipment,
+# F02S = structures (IPP investment F02N excluded; see reproduce_part1.py).
+INV_CODES = ["F02E", "F02S"]
 
 
 def load_summary_use(path: Path, year: str) -> pd.DataFrame:
@@ -129,17 +129,21 @@ def simulate_autonomous_sector(g: float, k_agg: float,
     Discrete-time version of the Section-1 toy model.
 
     An autonomous sector is seeded by diverting alpha*GDP of flow each year.
-    Its capital stock K evolves as K_{t+1} = (1 + g*dt) K_t + alpha*GDP*dt,
-    where g is the net Von Neumann rate (depreciation already accounted for).
-    Its output is K/k_agg and total output is GDP + K/k_agg.  We report the
-    first time total output doubles.
+    Its capital stock follows the exact update of dK/dt = g K + alpha*GDP:
+        K_{t+1} = e^{g*dt} K_t + alpha*GDP * (e^{g*dt} - 1) / g,
+    so the trajectory matches the analytic solution exactly; the only
+    discretisation error is in locating the threshold crossing on the time
+    grid.  Its output is K/k_agg and total output is GDP + K/k_agg.  We
+    report the first time total output doubles.
     """
     K = 0.0
+    growth = np.exp(g * dt)
+    seed = alpha * GDP * (growth - 1.0) / g
     years = np.arange(T) * dt
     total_output = np.zeros(T)
     for t in range(T):
         total_output[t] = GDP + K / k_agg
-        K = (1 + g * dt) * K + alpha * GDP * dt
+        K = growth * K + seed
     return years, total_output
 
 
@@ -150,11 +154,13 @@ def main():
     print(f"Loaded {n} summary industries for {YEAR}")
 
     # Part 1 max growth rates on 71-sector summary
+    # kbar=0.59 is calibrated (with the F02E+F02S bundle) so the current-
+    # utilization free-labour rate matches the paper's 71-sector value 0.57.
     delta = 0.06
-    kbar = 0.6
+    kbar = 0.59
     B = build_capital_matrix(df, codes, kbar)
     g_free = von_neumann_rate(A, B, delta)
-    print(f"\n--- Part 1 max growth rates, 71-sector summary ---")
+    print(f"\n--- Part 1 max growth rates, {n}-industry summary table ---")
     print(f"Free labour (current util, kbar={kbar}, delta={delta}): g={g_free:.3f} yr^-1, doubling={np.log(2)/g_free:.2f} yr")
     # Utilization multipliers (same crude mapping as Part 1)
     scenarios = {
@@ -186,51 +192,9 @@ def main():
     metals_idx = next((i for i, c in enumerate(codes) if c == "331"), None)
     print(f"\nKey sector indices: utilities={utilities_idx}, machinery={machinery_idx}, construction={construction_idx}, metals={metals_idx}")
 
-    # Consumption floor: current personal consumption expenditure
-    # In BEA Use table, consumption columns start with F010 (or F01).  Use total.
-    cons_cols = [c for c in df.columns if isinstance(c, str) and c.startswith("F01")]
-    if cons_cols:
-        c_floor = df.loc[:, cons_cols].sum(axis=1).astype(float)
-        mask = [c in codes for c in df.index]
-        c_floor = c_floor[mask]
-        c_floor.index = [c for c, m in zip(df.index, mask) if m]
-        c_floor = c_floor.reindex(codes, fill_value=0.0).values
-    else:
-        # Fallback: 70% of gross output as consumption
-        c_floor = 0.70 * x0
-
-    # Net exports / government fixed
-    # For simplicity we fold them into the fixed absorption floor by adding
-    # non-investment final-demand columns to c_floor.
-    fixed_cols = [c for c in df.columns if isinstance(c, str) and
-                  (c.startswith("F01") or c.startswith("F03") or c.startswith("F04") or
-                   c.startswith("F05") or c.startswith("F06") or c.startswith("F07") or
-                   c.startswith("F08") or c.startswith("F09") or c.startswith("F10"))]
-    fixed_cols = [c for c in fixed_cols if not any(c.startswith(code) for code in INV_CODES)]
-    if fixed_cols:
-        fixed_demand = df.loc[:, fixed_cols].sum(axis=1).astype(float)
-        mask = [c in codes for c in df.index]
-        fixed_demand = fixed_demand[mask]
-        fixed_demand.index = [c for c, m in zip(df.index, mask) if m]
-        fixed_demand = fixed_demand.reindex(codes, fill_value=0.0).values
-        c_floor = fixed_demand
-
-    # Capital composition matrix: uniform aggregate investment bundle
-    inv_cols = [c for c in df.columns if isinstance(c, str) and any(c.startswith(code) for code in INV_CODES)]
-    inv = df.loc[:, inv_cols].sum(axis=1).astype(float)
-    mask = [c in codes for c in df.index]
-    inv = inv[mask]
-    inv.index = [c for c, m in zip(df.index, mask) if m]
-    inv = inv.reindex(codes, fill_value=0.0).values
-    inv_share = inv / inv.sum()
-    C_cap = np.outer(inv_share, np.ones(n))  # same bundle for every sector's capacity
-
-    # Sector-specific capital-output ratios: uniform for now
-    k = np.full(n, kbar)
-
     # Sectoral maximum-growth composition (qualitative)
     v_star = perron_composition(A, B)
-    print(f"\n--- Top 10 sectors in 71-sector summary maximum-growth composition ---")
+    print(f"\n--- Top 10 sectors in {n}-industry summary maximum-growth composition ---")
     top_idx = np.argsort(v_star)[-10:][::-1]
     for i in top_idx:
         print(f"  {codes[i]:>8s}  {v_star[i]*100:6.2f}%")

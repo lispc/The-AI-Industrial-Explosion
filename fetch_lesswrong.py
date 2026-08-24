@@ -12,6 +12,7 @@ URLS = [
     "https://www.lesswrong.com/posts/HHrwDFhwZFmACeBRS/the-ai-industrial-explosion-part-2-transition-dynamics",
     "https://www.lesswrong.com/posts/drvdPzHysdiDEpoQE/the-ai-industrial-explosion-part-3-going-faster",
     "https://www.lesswrong.com/posts/6fgfn72zoRDomgvrT/the-ai-industrial-explosion-part-4-cheap-power",
+    "https://www.lesswrong.com/posts/o7tPavFtSzPa6Hy8P/the-ai-industrial-explosion-part-5-given-agi-automating",
 ]
 
 HEADERS = {
